@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Code Walkthrough — Full-Stack Architecture</title>
+  <!-- highlight.js for syntax colouring -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --accent : #3b82f6;
+      --dark   : #0f172a;
+      --mid    : #1e293b;
+      --text   : #e2e8f0;
+      --muted  : #94a3b8;
+      --border : #334155;
+      --green  : #22c55e;
+      --yellow : #f59e0b;
+      --red    : #ef4444;
+      --purple : #a78bfa;
+      --cyan   : #22d3ee;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* ── Sidebar ──────────────────────────────────────────────── */
+    .sidebar {
+      width: 260px;
+      flex-shrink: 0;
+      background: #1e293b;
+      border-right: 1px solid #334155;
+      position: fixed;
+      top: 0; left: 0;
+      height: 100vh;
+      overflow-y: auto;
+      padding: 24px 0;
+    }
+    .sidebar-title {
+      padding: 0 20px 16px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      color: #64748b;
+      border-bottom: 1px solid #334155;
+      margin-bottom: 12px;
+    }
+    .nav-section { padding: 8px 20px 4px; font-size: 0.68rem; text-transform: uppercase; letter-spacing: .08em; color: #475569; font-weight: 700; margin-top: 8px; }
+    .nav-link {
+      display: block;
+      padding: 7px 20px 7px 28px;
+      font-size: 0.82rem;
+      color: #94a3b8;
+      text-decoration: none;
+      border-left: 3px solid transparent;
+      transition: all .15s;
+    }
+    .nav-link:hover        { color: #e2e8f0; background: #334155; }
+    .nav-link.active       { color: #7dd3fc; border-left-color: #3b82f6; background: #1e3a5f22; }
+    .nav-link .badge-file  { font-size: 0.7rem; color: #64748b; display: block; }
+
+    /* ── Main content ─────────────────────────────────────────── */
+    .main {
+      margin-left: 260px;
+      flex: 1;
+      padding: 40px 48px;
+      max-width: 1100px;
+    }
+
+    /* ── Page header ──────────────────────────────────────────── */
+    .page-header { margin-bottom: 40px; }
+    .page-header h1 { font-size: 1.8rem; font-weight: 800; color: #f1f5f9; }
+    .page-header p  { color: #94a3b8; margin-top: 6px; font-size: 0.95rem; line-height: 1.6; }
+
+    /* ── Architecture flow ────────────────────────────────────── */
+    .arch-row {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 40px;
+      flex-wrap: wrap;
+      row-gap: 12px;
+    }
+    .arch-tile {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 12px 20px;
+      text-align: center;
+      min-width: 150px;
+    }
+    .arch-tile .tier  { font-size: 0.68rem; text-transform: uppercase; letter-spacing: .07em; color: #64748b; font-weight: 700; }
+    .arch-tile .name  { font-size: 1rem; font-weight: 800; color: #7dd3fc; margin: 4px 0 2px; }
+    .arch-tile .file  { font-size: 0.72rem; color: #94a3b8; font-family: monospace; }
+    .arch-arrow { font-size: 1.6rem; color: #3b82f6; padding: 0 12px; font-weight: 700; }
+
+    /* ── Section blocks ───────────────────────────────────────── */
+    .section { margin-bottom: 60px; scroll-margin-top: 24px; }
+    .section-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .section-icon {
+      width: 44px; height: 44px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.3rem;
+      flex-shrink: 0;
+    }
+    .icon-db     { background: #422006; }
+    .icon-server { background: #1e3a5f; }
+    .icon-route  { background: #14532d; }
+    .icon-html   { background: #3b0764; }
+    .icon-js     { background: #422006; }
+    .icon-flow   { background: #1e293b; border: 1px solid #334155; }
+
+    .section-header h2 { font-size: 1.2rem; font-weight: 800; color: #f1f5f9; margin-bottom: 4px; }
+    .file-path {
+      display: inline-block;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 2px 10px;
+      font-size: 0.75rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      color: #7dd3fc;
+    }
+    .section-desc { color: #94a3b8; font-size: 0.9rem; margin-top: 6px; line-height: 1.7; }
+
+    /* ── Code + annotation layout ─────────────────────────────── */
+    .code-block-wrap {
+      background: #161b22;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+    .code-block-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      background: #1e293b;
+      border-bottom: 1px solid #334155;
+    }
+    .code-block-header .lang { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #64748b; }
+    .code-block-header .filename { font-size: 0.78rem; font-family: monospace; color: #7dd3fc; }
+    .code-block-wrap pre { margin: 0 !important; border-radius: 0 !important; }
+    .code-block-wrap pre code { font-size: 0.82rem !important; line-height: 1.65 !important; }
+
+    /* ── Annotation cards ─────────────────────────────────────── */
+    .annotations { display: flex; flex-direction: column; gap: 10px; margin-bottom: 28px; }
+    .ann {
+      display: flex;
+      gap: 14px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .ann-num {
+      width: 26px; height: 26px;
+      border-radius: 50%;
+      font-size: 0.75rem;
+      font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .ann-num.blue   { background: #1e3a8a; color: #93c5fd; }
+    .ann-num.green  { background: #14532d; color: #86efac; }
+    .ann-num.yellow { background: #78350f; color: #fcd34d; }
+    .ann-num.purple { background: #3b0764; color: #d8b4fe; }
+    .ann-num.red    { background: #7f1d1d; color: #fca5a5; }
+    .ann-num.cyan   { background: #164e63; color: #67e8f9; }
+    .ann-body h4 { font-size: 0.88rem; font-weight: 700; color: #f1f5f9; margin-bottom: 4px; }
+    .ann-body p  { font-size: 0.83rem; color: #94a3b8; line-height: 1.6; }
+    .ann-body code {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-size: 0.78rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      color: #7dd3fc;
+    }
+
+    /* ── Data flow steps ──────────────────────────────────────── */
+    .flow-chain {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      margin-bottom: 20px;
+    }
+    .flow-step {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+    }
+    .flow-step-left {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 40px;
+      flex-shrink: 0;
+    }
+    .step-circle {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.78rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .step-line {
+      width: 2px;
+      flex: 1;
+      background: #334155;
+      min-height: 24px;
+      margin: 4px 0;
+    }
+    .flow-step-body {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 8px;
+      flex: 1;
+    }
+    .flow-step-body h4 { font-size: 0.88rem; font-weight: 700; color: #f1f5f9; margin-bottom: 4px; }
+    .flow-step-body p  { font-size: 0.82rem; color: #94a3b8; line-height: 1.6; }
+    .flow-step-body code {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-size: 0.78rem;
+      font-family: monospace;
+      color: #fcd34d;
+    }
+
+    /* ── HTTP method badges ───────────────────────────────────── */
+    .method { display: inline-block; border-radius: 5px; padding: 2px 8px; font-size: 0.72rem; font-weight: 800; font-family: monospace; margin-right: 4px; }
+    .get    { background: #14532d; color: #86efac; }
+    .post   { background: #1e3a8a; color: #93c5fd; }
+    .put    { background: #78350f; color: #fcd34d; }
+    .del    { background: #7f1d1d; color: #fca5a5; }
+
+    /* ── Concept pill table ───────────────────────────────────── */
+    .concept-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+    .concept-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-left: 4px solid #3b82f6;
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .concept-card.green  { border-left-color: #22c55e; }
+    .concept-card.yellow { border-left-color: #f59e0b; }
+    .concept-card.purple { border-left-color: #a78bfa; }
+    .concept-card.red    { border-left-color: #ef4444; }
+    .concept-card.cyan   { border-left-color: #22d3ee; }
+    .concept-card h4 { font-size: 0.88rem; font-weight: 700; color: #f1f5f9; margin-bottom: 6px; }
+    .concept-card p  { font-size: 0.8rem; color: #94a3b8; line-height: 1.6; }
+    .concept-card code {
+      background: #0f172a; border: 1px solid #334155; border-radius: 4px;
+      padding: 1px 6px; font-size: 0.76rem; font-family: monospace; color: #7dd3fc;
+    }
+
+    /* ── divider ──────────────────────────────────────────────── */
+    .divider { border: none; border-top: 1px solid #334155; margin: 40px 0; }
+
+    /* ── Back link ────────────────────────────────────────────── */
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #7dd3fc;
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 28px;
+    }
+    .back-link:hover { color: #bfdbfe; }
+
+    /* ── Inline highlight ─────────────────────────────────────── */
+    .hl { background: #1e3a5f; border-radius: 3px; padding: 1px 5px; color: #7dd3fc; font-family: monospace; font-size: 0.82rem; }
+
+    @media (max-width: 768px) {
+      .sidebar { display: none; }
+      .main    { margin-left: 0; padding: 24px 16px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SIDEBAR NAV
+════════════════════════════════════════════════════════════ -->
+<nav class="sidebar">
+  <div class="sidebar-title">Code Walkthrough</div>
+
+  <div class="nav-section">Overview</div>
+  <a href="#arch"       class="nav-link">Architecture Flow</a>
+  <a href="#concepts"   class="nav-link">Key Concepts</a>
+
+  <div class="nav-section">Backend</div>
+  <a href="#database"   class="nav-link">database.js <span class="badge-file">DB layer (JSON file)</span></a>
+  <a href="#server"     class="nav-link">server.js <span class="badge-file">Express entry point</span></a>
+  <a href="#routes"     class="nav-link">routes/students.js <span class="badge-file">CRUD API handlers</span></a>
+
+  <div class="nav-section">Frontend</div>
+  <a href="#html"       class="nav-link">index.html <span class="badge-file">Page structure</span></a>
+  <a href="#appjs"      class="nav-link">app.js <span class="badge-file">fetch() calls</span></a>
+
+  <div class="nav-section">Data Flows</div>
+  <a href="#flow-get"   class="nav-link">GET — Load students</a>
+  <a href="#flow-post"  class="nav-link">POST — Add student</a>
+  <a href="#flow-del"   class="nav-link">DELETE — Remove student</a>
+
+  <div class="nav-section">Upgrade &amp; Learn</div>
+  <a href="#real-db"    class="nav-link">Real Database Setup</a>
+  <a href="#learn"      class="nav-link">YouTube Resources (Hindi 🇮🇳)</a>
+</nav>
+
+<!-- ═══════════════════════════════════════════════════════════
+     MAIN CONTENT
+════════════════════════════════════════════════════════════ -->
+<main class="main">
+
+  <a href="index.html" class="back-link">← Back to Application</a>
+
+  <div class="page-header">
+    <h1>Code Walkthrough</h1>
+    <p>Every file in the Student Management app explained line-by-line.<br>
+       Understand <strong>what each piece of code does</strong>, <strong>why it exists</strong>, and <strong>how all the pieces connect</strong>.</p>
+  </div>
+
+  <!-- ── Architecture diagram ──────────────────────────────── -->
+  <section class="section" id="arch">
+    <div class="section-header">
+      <div class="section-icon icon-flow">🗺️</div>
+      <div>
+        <h2>Architecture Overview</h2>
+        <p class="section-desc">The app has three layers. Each layer only talks to the layer next to it.</p>
+      </div>
+    </div>
+
+    <div class="arch-row">
+      <div class="arch-tile">
+        <div class="tier">Tier 1 · Data</div>
+        <div class="name">JSON File</div>
+        <div class="file">backend/students.json</div>
+      </div>
+      <div class="arch-arrow">⟷</div>
+      <div class="arch-tile">
+        <div class="tier">Tier 2 · Logic</div>
+        <div class="name">Node.js + Express</div>
+        <div class="file">backend/server.js</div>
+      </div>
+      <div class="arch-arrow">⟷</div>
+      <div class="arch-tile">
+        <div class="tier">Tier 3 · UI</div>
+        <div class="name">HTML + JS</div>
+        <div class="file">frontend/index.html</div>
+      </div>
+    </div>
+
+    <div class="annotations">
+      <div class="ann">
+        <div class="ann-num blue">1</div>
+        <div class="ann-body">
+          <h4>Tier 1 — Database (students.json)</h4>
+          <p>Holds the raw data. Think of it as rows in a table. Nothing else touches this file directly — only the backend reads and writes it. In a production app this would be a real database like PostgreSQL or MySQL.</p>
+        </div>
+      </div>
+      <div class="ann">
+        <div class="ann-num green">2</div>
+        <div class="ann-body">
+          <h4>Tier 2 — Backend (Express server)</h4>
+          <p>The middle layer. It <strong>exposes a REST API</strong> on port 3000. The frontend never touches the data file directly — it always goes through this API. This is where business rules and validation live.</p>
+        </div>
+      </div>
+      <div class="ann">
+        <div class="ann-num yellow">3</div>
+        <div class="ann-body">
+          <h4>Tier 3 — Frontend (HTML + JS)</h4>
+          <p>What the user sees. It <strong>calls the backend API</strong> using <code>fetch()</code> and renders the JSON response as HTML. It never writes to disk — it just sends HTTP requests and shows the results.</p>
+        </div>
+      </div>
+      <div class="ann">
+        <div class="ann-num purple">4</div>
+        <div class="ann-body">
+          <h4>Why separate layers?</h4>
+          <p>Each layer can be replaced independently. You could swap the JSON file for a real database, or replace the HTML frontend with a React app — without changing the other layers, because they only communicate via the agreed-upon API contract (<code>GET /api/students</code>, etc.).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider"/>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       DATABASE.JS
+  ════════════════════════════════════════════════════════════ -->
+  <section class="section" id="database">
+    <div class="section-header">
+      <div class="section-icon icon-db">🗄️</div>
+      <div>
+        <h2>database.js</h2>
+        <span class="file-path">backend/database.js</span>
+        <p class="section-desc">The database layer. Responsible for creating the data file, seeding initial rows, and exporting two helper functions the routes use to read and write data.</p>
+      </div>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-block-header">
+        <span class="filename">backend/database.js</span>
+        <span class="lang">JavaScript (Node.js)</span>
+      </div>
+      <pre><code class="language-javascript">const fs   = require('fs');     // ① Node built-in: read/write files
+const path = require('path');   // ② Node built-in: build safe file paths
+
+const DB_PATH = path.join(__dirname, 'students.json');  // ③ absolute path to data file
+
+// ④ Seed data — pre-loaded on first run
+const SEED = {
+  students: [
+    { id: 1, name: 'Alice Johnson', age: 20, grade: 'A', subject: 'Mathematics'     },
+    { id: 2, name: 'Bob Smith',     age: 21, grade: 'B', subject: 'Physics'          },
+    { id: 3, name: 'Carol White',   age: 19, grade: 'A', subject: 'Chemistry'        },
+    { id: 4, name: 'David Brown',   age: 22, grade: 'C', subject: 'Biology'          },
+    { id: 5, name: 'Eve Davis',     age: 20, grade: 'B', subject: 'Computer Science' },
+  ],
+  nextId: 6,   // ⑤ auto-increment counter (like SQL AUTOINCREMENT)
+};
+
+// ⑥ Create the file only if it doesn't exist yet
+if (!fs.existsSync(DB_PATH)) {
+  fs.writeFileSync(DB_PATH, JSON.stringify(SEED, null, 2), 'utf8');
+} else {
+  const existing = JSON.parse(fs.readFileSync(DB_PATH, 'utf8'));
+}
+
+// ⑦ readDB — like SELECT * (reads everything from disk)
+function readDB() {
+  return JSON.parse(fs.readFileSync(DB_PATH, 'utf8'));
+}
+
+// ⑧ writeDB — like INSERT/UPDATE/DELETE (saves changes back to disk)
+function writeDB(data) {
+  fs.writeFileSync(DB_PATH, JSON.stringify(data, null, 2), 'utf8');
+}
+
+module.exports = { readDB, writeDB };  // ⑨ export so routes can import</code></pre>
+    </div>
+
+    <div class="annotations">
+      <div class="ann">
+        <div class="ann-num blue">①②</div>
+        <div class="ann-body">
+          <h4>require('fs') and require('path')</h4>
+          <p>These are Node.js <strong>built-in modules</strong> — no npm install needed. <code>fs</code> lets you read and write files on disk. <code>path</code> builds file paths safely across Windows/Mac/Linux (handles slashes automatically).</p>
+        </div>
+      </div>
+      <div class="ann">
+        <div class="ann-num green">③</div>
+        <div class="ann-body">
+          <h4>path.join(__dirname, 'students.json')</h4>
+          <p><code>__dirname</code> is the folder where <em>this file</em> lives. <code>path.join</code> glues it with the filename. Result: <code>C:\...\FBC\backend\students.json</code>. Using <code>path.join</code> instead of a hardcoded string ensures it works on any machine.</p>
+        </div>
+      </div>
+      <div class="ann">
+        <div class="ann-num yellow">④⑤</div>
+        <div class="ann-body">
+          <h4>SEED object and nextId</h4>
+          <p>The initial 5 students are defined here. <code>nextId: 6</code> acts like SQL's <code>AUTOINCREMENT</code> — every time a new student is inserted, this number is used as the new <code>id</code> and then incremented by 1.</p>
+        </div>
+      </div>
+      <div class="ann">
+        <div class="ann-num purple">⑥</div>
+        <div class="ann-body">
+          <h4>fs.existsSync — first-run guard</h4>
+          <p>On the very first <code>npm start</code>, <code>students.json</code> doesn't exist yet. This check creates it with seed data. On every subsequent start it skips this and loads what's already there — so your data persists between restarts.</p>
+        </div>
+      </div>
+      <div class="ann">
+        <div class="ann-num red">⑦⑧</div>
+        <div class="ann-body">
+          <h4>readDB() and writeDB() — the whole database API</h4>
+          <p><code>readDB()</code> reads the file fresh every call (so it always reflects the latest data). <code>writeDB(data)</code> serialises the whole object back to disk. Every route uses these two functions — nothing else touches the file directly.</p>
+        </div>
+      </div>
+      <div class="ann">
+        <div class="ann-num cyan">⑨</div>
+        <div class="ann-body">
+          <h4>module.exports</h4>
+          <p>Node.js module system. <code>module.exports</code> is what other files get when they <code>require('./database')</code>. By exporting <code>{ readDB, writeDB }</code>, any route file can do <code>const &#123; readDB, writeDB &#125; = require('../database')</code>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider"/>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       SERVER.JS
+  ════════════════════════════════════════════════════════════ -->
+  <section class="section" id="server">
+    <div class="section-header">
+      <div class="section-icon icon-server">⚙️</div>
+      <div>
+        <h2>server.js</h2>
+        <span class="file-path">backend/server.js</span>
+        <p class="section-desc">The Express application entry point. Sets up the middleware pipeline, mounts the routes, and starts listening for HTTP requests on port 3000.</p>
+      </div>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-block-header">
+        <span class="filename">backend/server.js</span>
+        <span class="lang">JavaScript (Node.js)</span>
+      </div>
+      <pre><code class="language-javascript">const express = require('express');       // ① web framework
+const cors    = require('cors');          // ② cross-origin helper
+
+const studentRoutes = require('./routes/students');  // ③ import routes
+
+const app  = express();    // ④ create Express application
+const PORT = 3000;
+
+// ── Middleware (every request passes through these in order) ──
+app.use(cors());           // ⑤ add CORS headers → browser allows fetch()
+app.use(express.json());   // ⑥ auto-parse JSON request bodies into req.body
+
+// ── Route mounting ────────────────────────────────────────────
+app.use('/api/students', studentRoutes);   // ⑦ hand off to students router
+
+// ── Health-check ──────────────────────────────────────────────
+app.get('/api/health', (req, res) => {     // ⑧ quick "is server alive?" endpoint
+  res.json({ status: 'OK', timestamp: new Date().toISOString() });
+});
+
+// ── 404 catch-all ─────────────────────────────────────────────
+app.use((req, res) => {                    // ⑨ unknown routes return 404 JSON
+  res.status(404).json({ success: false, message: `Route ${req.method} ${req.path} not found` });
+});
+
+// ── Start the server ──────────────────────────────────────────
+app.listen(PORT, () => {                   // ⑩ begin accepting connections
+  console.log(`Server running on port ${PORT}`);
+});</code></pre>
+    </div>
+
+    <div class="annotations">
+      <div class="ann">
+        <div class="ann-num blue">①</div>
+        <div class="ann-body">
+          <h4>require('express')</h4>
+          <p>Express is a minimal web framework for Node.js. It wraps Node's raw <code>http</code> module and gives you a clean API for defining routes (<code>app.get</code>, <code>app.post</code>…) and middleware (<code>app.use</code>). Without it you'd have to parse URLs, headers, and bodies manually.</p>
+        </div>
+      </div>
+      <div class="ann">
+        <div class="ann-num green">②</div>
+        <div class="ann-body">
+          <h4>require('cors')</h4>
+          <p>Browsers enforce the <strong>Same-Origin Policy</strong>: a page on <code>file://</code> cannot fetch from <code>http://localhost:3000</code> unless the server explicitly allows it. The <code>cors</code> package adds <code>Access-Control-Allow-Origin: *</code> to every response, which tells the browser "this is allowed".</p>
+        </div>
+      </div>
+      <div class="ann">
+        <div class="ann-num yellow">④</div>
+        <div class="ann-body">
+          <h4>express()</h4>
+          <p>Creates the Express application object. This is the central hub. You attach middleware and routes to it, then pass it to <code>app.listen()</code>. All HTTP requests flow through this single object.</p>
+        </div>
+      </div>
+      <div class="ann">
+        <div class="ann-num purple">⑤⑥</div>
+        <div class="ann-body">
+          <h4>Middleware: app.use()</h4>
+          <p>Middleware runs <strong>before your route handler</strong>. Think of it as a queue: every request passes through <code>cors()</code> first (adds headers), then through <code>express.json()</code> (parses the body), then reaches your route. Order matters — if you put <code>express.json()</code> after the routes, <code>req.body</code> would be undefined.</p>
+        </div>
+      </div>
+      <div class="ann">
+        <div class="ann-num red">⑦</div>
+        <div class="ann-body">
+          <h4>app.use('/api/students', studentRoutes)</h4>
+          <p>This mounts the students router at the prefix <code>/api/students</code>. Any request starting with that path is handed to <code>routes/students.js</code>. Inside that file, a route defined as <code>router.get('/')</code> matches <code>GET /api/students</code>, and <code>router.get('/:id')</code> matches <code>GET /api/students/3</code>.</p>
+        </div>
+      </div>
+      <div class="ann">
+        <div class="ann-num cyan">⑩</div>
+        <div class="ann-body">
+          <h4>app.listen(PORT, callback)</h4>
+          <p>Tells Node.js to open a TCP socket on port 3000 and start accepting connections. The callback fires once the socket is ready — that's when we print the startup message. From this point, every HTTP request to <code>localhost:3000</code> goes through Express.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider"/>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       ROUTES/STUDENTS.JS
+  ════════════════════════════════════════════════════════════ -->
+  <section class="section" id="routes">
+    <div class="section-header">
+      <div class="section-icon icon-route">🛣️</div>
+      <div>
+        <h2>routes/students.js</h2>
+        <span class="file-path">backend/routes/students.js</span>
+        <p class="section-desc">All five CRUD route handlers. Each one maps an HTTP method + URL to a database operation and sends back JSON.</p>
+      </div>
+    </div>
+
+    <!-- GET all -->
+    <div class="code-block-wrap">
+      <div class="code-block-header">
+        <span class="filename"><span class="method get">GET</span> /api/students — return all students</span>
+        <span class="lang">JavaScript</span>
+      </div>
+      <pre><code class="language-javascript">const express             = require('express');
+const router              = express.Router();           // ① mini Express app for routes only
+const { readDB, writeDB } = require('../database');     // ② import DB helpers
+
+router.get('/', (req, res) => {         // ③ matches GET /api/students
+  const db = readDB();                  // ④ read full data from students.json
+  res.json({                            // ⑤ send JSON back to the frontend
+    success: true,
+    count:   db.students.length,
+    data:    db.students
+  });
+});</code></pre>
+    </div>
+    <div class="annotations">
+      <div class="ann">
+        <div class="ann-num blue">①</div>
+        <div class="ann-body"><h4>express.Router()</h4><p>A mini Express app that only handles routes. It keeps route files small and focused. In <code>server.js</code> we do <code>app.use('/api/students', router)</code> to attach it — the router doesn't know (or care) what prefix was used.</p></div>
+      </div>
+      <div class="ann">
+        <div class="ann-num green">④⑤</div>
+        <div class="ann-body"><h4>readDB() → res.json()</h4><p><code>readDB()</code> opens <code>students.json</code>, parses it, and returns a JS object. <code>res.json()</code> serialises that object back to a JSON string, sets <code>Content-Type: application/json</code>, and sends it. The frontend receives this string and calls <code>response.json()</code> to parse it back into a JS object.</p></div>
+      </div>
+    </div>
+
+    <!-- POST -->
+    <div class="code-block-wrap">
+      <div class="code-block-header">
+        <span class="filename"><span class="method post">POST</span> /api/students — create a student</span>
+        <span class="lang">JavaScript</span>
+      </div>
+      <pre><code class="language-javascript">router.post('/', (req, res) => {
+  const { name, age, grade, subject } = req.body;  // ① destructure JSON body
+
+  // ② validate — reject if any field is missing
+  if (!name || !age || !grade || !subject) {
+    return res.status(400).json({ success: false, message: 'All fields required' });
+  }
+
+  const db = readDB();                               // ③ read current data
+  const newStudent = {
+    id:      db.nextId,                              // ④ use auto-increment id
+    name,
+    age:     Number(age),                            // ⑤ ensure age is a number
+    grade,
+    subject
+  };
+
+  db.students.push(newStudent);   // ⑥ add to the array (like INSERT INTO)
+  db.nextId += 1;                 // ⑦ increment counter for next insert
+  writeDB(db);                    // ⑧ save back to disk (persist the change)
+
+  res.status(201).json({ success: true, data: newStudent });  // ⑨ 201 = Created
+});</code></pre>
+    </div>
+    <div class="annotations">
+      <div class="ann">
+        <div class="ann-num blue">①</div>
+        <div class="ann-body"><h4>req.body</h4><p>This is the parsed JSON that the frontend sent. It's only available because we added <code>app.use(express.json())</code> in <code>server.js</code>. Without that middleware, <code>req.body</code> would be <code>undefined</code>.</p></div>
+      </div>
+      <div class="ann">
+        <div class="ann-num green">②</div>
+        <div class="ann-body"><h4>Input validation</h4><p>Always validate at the API boundary — before touching the database. If the frontend (or anyone else calling the API) sends incomplete data, we return <code>400 Bad Request</code> immediately. This prevents corrupt data from entering storage.</p></div>
+      </div>
+      <div class="ann">
+        <div class="ann-num yellow">④⑦</div>
+        <div class="ann-body"><h4>nextId counter — manual AUTOINCREMENT</h4><p>Real databases handle ID generation automatically. Since we use a JSON file, we manage it ourselves: read the counter, assign it to the new row, increment it by 1, save. Stored in <code>students.json</code> as <code>"nextId": 7</code> so it survives server restarts.</p></div>
+      </div>
+      <div class="ann">
+        <div class="ann-num red">⑨</div>
+        <div class="ann-body"><h4>HTTP 201 Created</h4><p>Standard practice: use <code>200</code> for successful GETs and PUTs, <code>201</code> for successful POSTs (something new was created), <code>400</code> for bad input, <code>404</code> for not found. Meaningful status codes help the frontend know exactly what happened.</p></div>
+      </div>
+    </div>
+
+    <!-- DELETE -->
+    <div class="code-block-wrap">
+      <div class="code-block-header">
+        <span class="filename"><span class="method del">DELETE</span> /api/students/:id — remove a student</span>
+        <span class="lang">JavaScript</span>
+      </div>
+      <pre><code class="language-javascript">router.delete('/:id', (req, res) => {   // ① :id is a URL parameter
+  const db    = readDB();
+  const index = db.students.findIndex(  // ② find position of the student
+    s => s.id === Number(req.params.id) // ③ req.params.id is a STRING — cast to Number
+  );
+
+  if (index === -1) {                   // ④ -1 means not found
+    return res.status(404).json({ success: false, message: 'Student not found' });
+  }
+
+  const [removed] = db.students.splice(index, 1);  // ⑤ remove 1 element at index
+  writeDB(db);                                       // ⑥ persist the deletion
+
+  res.json({ success: true, message: `Student "${removed.name}" deleted` });
+});</code></pre>
+    </div>
+    <div class="annotations">
+      <div class="ann">
+        <div class="ann-num blue">①③</div>
+        <div class="ann-body"><h4>:id URL parameter</h4><p>When a request arrives for <code>DELETE /api/students/3</code>, Express captures <code>3</code> as <code>req.params.id</code>. Important: URL params are always <strong>strings</strong>. The students have numeric IDs, so <code>Number(req.params.id)</code> converts <code>"3"</code> → <code>3</code> before the comparison.</p></div>
+      </div>
+      <div class="ann">
+        <div class="ann-num green">⑤</div>
+        <div class="ann-body"><h4>Array.splice(index, 1)</h4><p><code>splice(index, 1)</code> removes 1 element at position <code>index</code> from the array and returns the removed elements as an array. The <code>const [removed] = ...</code> destructures the first (and only) removed element out of that array, so we can use its name in the response message.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider"/>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       INDEX.HTML
+  ════════════════════════════════════════════════════════════ -->
+  <section class="section" id="html">
+    <div class="section-header">
+      <div class="section-icon icon-html">📄</div>
+      <div>
+        <h2>index.html</h2>
+        <span class="file-path">frontend/index.html</span>
+        <p class="section-desc">The page skeleton. Contains the visual layout, the add-student form, and the table placeholder. No data is hardcoded here — the table is filled by JavaScript after fetching from the API.</p>
+      </div>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-block-header">
+        <span class="filename">frontend/index.html — key sections</span>
+        <span class="lang">HTML</span>
+      </div>
+      <pre><code class="language-html">&lt;!-- ① Backend status indicator --&gt;
+&lt;div class="status-bar"&gt;
+  &lt;div class="dot yellow" id="statusDot"&gt;&lt;/div&gt;   &lt;!-- colour changed by JS --&gt;
+  &lt;span id="statusText"&gt;Checking…&lt;/span&gt;           &lt;!-- text updated by JS --&gt;
+&lt;/div&gt;
+
+&lt;!-- ② Add Student form (triggers POST /api/students) --&gt;
+&lt;form id="addForm"&gt;
+  &lt;input id="name"    type="text"   placeholder="Full Name"  required /&gt;
+  &lt;input id="age"     type="number" placeholder="Age"        required /&gt;
+  &lt;select id="grade"  required&gt;&lt;option value="A"&gt;A&lt;/option&gt;…&lt;/select&gt;
+  &lt;input id="subject" type="text"   placeholder="Subject"    required /&gt;
+  &lt;button type="submit"&gt;Add Student (POST)&lt;/button&gt;
+&lt;/form&gt;
+
+&lt;!-- ③ Students table — tbody is EMPTY on load, filled by app.js --&gt;
+&lt;table&gt;
+  &lt;thead&gt;
+    &lt;tr&gt;&lt;th&gt;ID&lt;/th&gt;&lt;th&gt;Name&lt;/th&gt;&lt;th&gt;Age&lt;/th&gt;&lt;th&gt;Grade&lt;/th&gt;&lt;th&gt;Subject&lt;/th&gt;&lt;th&gt;Action&lt;/th&gt;&lt;/tr&gt;
+  &lt;/thead&gt;
+  &lt;tbody id="studentBody"&gt;   &lt;!-- app.js writes &lt;tr&gt; rows here --&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;
+
+&lt;!-- ④ Toast notification container --&gt;
+&lt;div id="toast"&gt;&lt;/div&gt;
+
+&lt;!-- ⑤ Script loaded LAST so DOM elements exist when JS runs --&gt;
+&lt;script src="app.js"&gt;&lt;/script&gt;</code></pre>
+    </div>
+
+    <div class="annotations">
+      <div class="ann">
+        <div class="ann-num blue">①</div>
+        <div class="ann-body"><h4>id="statusDot" and id="statusText"</h4><p>The <code>id</code> attributes are handles for JavaScript. In <code>app.js</code>, <code>document.getElementById('statusDot')</code> gets this exact element and changes its CSS class to <code>green</code> or <code>red</code> based on whether the backend responded. The HTML is just a placeholder — JS drives the state.</p></div>
+      </div>
+      <div class="ann">
+        <div class="ann-num green">②</div>
+        <div class="ann-body"><h4>form id="addForm"</h4><p>The form has no <code>action</code> or <code>method</code> attributes. That means if the submit button is clicked and JS is off, nothing happens. Instead, <code>app.js</code> listens for the <code>submit</code> event with <code>form.addEventListener('submit', ...)</code> and calls <code>e.preventDefault()</code> to intercept it, then sends a <code>fetch()</code> POST request instead of a full page reload.</p></div>
+      </div>
+      <div class="ann">
+        <div class="ann-num yellow">③</div>
+        <div class="ann-body"><h4>Empty tbody — filled by JS</h4><p>The <code>&lt;tbody id="studentBody"&gt;</code> is empty when the HTML loads. JavaScript sets <code>tbody.innerHTML = ...</code> after receiving data from the API. This is the core of a Single Page App pattern — the HTML is a shell, JS populates it dynamically.</p></div>
+      </div>
+      <div class="ann">
+        <div class="ann-num red">⑤</div>
+        <div class="ann-body"><h4>Script tag at the bottom</h4><p>If <code>&lt;script src="app.js"&gt;</code> were in the <code>&lt;head&gt;</code>, it would run before the <code>&lt;form&gt;</code> and <code>&lt;tbody&gt;</code> exist — and <code>document.getElementById('addForm')</code> would return <code>null</code>. Placing the script at the end of <code>&lt;body&gt;</code> guarantees all HTML elements are in the DOM before the script runs.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider"/>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       APP.JS
+  ════════════════════════════════════════════════════════════ -->
+  <section class="section" id="appjs">
+    <div class="section-header">
+      <div class="section-icon icon-js">⚡</div>
+      <div>
+        <h2>app.js</h2>
+        <span class="file-path">frontend/app.js</span>
+        <p class="section-desc">All frontend logic. Calls the backend API using <code>fetch()</code>, parses the JSON responses, and updates the HTML table. No libraries — pure browser JavaScript.</p>
+      </div>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-block-header">
+        <span class="filename">frontend/app.js — setup and health check</span>
+        <span class="lang">JavaScript (Browser)</span>
+      </div>
+      <pre><code class="language-javascript">const API = 'http://localhost:3000/api';   // ① single place to change the backend URL
+
+// ② grab DOM elements once (cheaper than calling getElementById every time)
+const dot        = document.getElementById('statusDot');
+const statusText = document.getElementById('statusText');
+const countBadge = document.getElementById('studentCount');
+const tbody      = document.getElementById('studentBody');
+const form       = document.getElementById('addForm');
+
+// ③ checkHealth — called on page load to confirm backend is reachable
+async function checkHealth() {
+  dot.className = 'dot yellow';                    // show "checking" state
+  try {
+    const res = await fetch(`${API}/health`);      // ④ HTTP GET request
+    if (res.ok) {
+      dot.className          = 'dot green';        // ⑤ update DOM on success
+      statusText.textContent = `Backend connected  ·  ${API}`;
+    } else {
+      throw new Error('Non-OK status');
+    }
+  } catch {
+    dot.className          = 'dot red';            // ⑥ update DOM on failure
+    statusText.textContent = 'Backend offline';
+  }
+}</code></pre>
+    </div>
+    <div class="annotations">
+      <div class="ann">
+        <div class="ann-num blue">①</div>
+        <div class="ann-body"><h4>const API = 'http://localhost:3000/api'</h4><p>All five fetch calls in this file use <code>${API}/students</code> or similar. If the backend ever moves to a different port or server, you change it in <strong>one place</strong> and everything updates. This is the DRY (Don't Repeat Yourself) principle.</p></div>
+      </div>
+      <div class="ann">
+        <div class="ann-num green">④</div>
+        <div class="ann-body"><h4>await fetch(url)</h4><p><code>fetch()</code> is a built-in browser function that sends an HTTP request. It returns a <strong>Promise</strong>. The <code>await</code> keyword pauses execution until the server responds — without blocking the browser (it's non-blocking async). <code>res.ok</code> is <code>true</code> for any 2xx status code.</p></div>
+      </div>
+      <div class="ann">
+        <div class="ann-num yellow">⑤⑥</div>
+        <div class="ann-body"><h4>Updating the DOM</h4><p><code>dot.className = 'dot green'</code> changes the CSS class of the status circle element. The browser instantly re-renders it with the green colour defined in <code>style.css</code>. <code>textContent</code> updates the text inside an element. This is how JS makes the page dynamic without reloading it.</p></div>
+      </div>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-block-header">
+        <span class="filename">frontend/app.js — loadStudents() (GET)</span>
+        <span class="lang">JavaScript (Browser)</span>
+      </div>
+      <pre><code class="language-javascript">async function loadStudents() {
+  tbody.innerHTML = '&lt;tr&gt;&lt;td colspan="6"&gt;Loading…&lt;/td&gt;&lt;/tr&gt;'; // ① optimistic UI
+
+  const response = await fetch(`${API}/students`);   // ② HTTP GET
+
+  const json = await response.json();   // ③ parse JSON text → JS object
+  // json = { success: true, count: 5, data: [ {...}, {...}, ... ] }
+
+  countBadge.textContent = `${json.count} students`;
+  renderTable(json.data);               // ④ hand the array to renderTable()
+}</code></pre>
+    </div>
+    <div class="annotations">
+      <div class="ann">
+        <div class="ann-num blue">③</div>
+        <div class="ann-body"><h4>Two awaits — why?</h4><p><code>fetch()</code> resolves when the <strong>headers</strong> arrive (not the body). <code>response.json()</code> then reads and parses the <strong>body</strong> — this is a second async operation. So two <code>await</code>s are always needed when reading a JSON body from a fetch response.</p></div>
+      </div>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-block-header">
+        <span class="filename">frontend/app.js — form submit handler (POST)</span>
+        <span class="lang">JavaScript (Browser)</span>
+      </div>
+      <pre><code class="language-javascript">form.addEventListener('submit', async (e) => {
+  e.preventDefault();   // ① stop browser from doing a full page reload
+
+  const payload = {     // ② collect form values into one object
+    name:    document.getElementById('name').value.trim(),
+    age:     Number(document.getElementById('age').value),
+    grade:   document.getElementById('grade').value,
+    subject: document.getElementById('subject').value.trim(),
+  };
+
+  const response = await fetch(`${API}/students`, {
+    method:  'POST',                                          // ③ HTTP method
+    headers: { 'Content-Type': 'application/json' },         // ④ required header
+    body:    JSON.stringify(payload),                         // ⑤ JS object → JSON string
+  });
+
+  const json = await response.json();
+  if (json.success) {
+    toast(`✓ Added ${json.data.name}`);
+    form.reset();        // ⑥ clear the input fields
+    loadStudents();      // ⑦ re-fetch the table to show the new row
+  }
+});</code></pre>
+    </div>
+    <div class="annotations">
+      <div class="ann">
+        <div class="ann-num blue">①</div>
+        <div class="ann-body"><h4>e.preventDefault()</h4><p>By default, submitting a form causes the browser to navigate to the form's <code>action</code> URL (full page reload). <code>preventDefault()</code> cancels that default behaviour so our JavaScript can handle it with <code>fetch()</code> instead — no page reload, just a background HTTP request.</p></div>
+      </div>
+      <div class="ann">
+        <div class="ann-num green">④⑤</div>
+        <div class="ann-body"><h4>Content-Type header + JSON.stringify</h4><p>When sending data, you must tell the server what format it's in. The <code>'Content-Type': 'application/json'</code> header says "the body is JSON". <code>JSON.stringify(payload)</code> converts the JavaScript object <code>{name: 'John', age: 21, ...}</code> into the JSON string <code>'{"name":"John","age":21,...}'</code> that can travel over HTTP.</p></div>
+      </div>
+      <div class="ann">
+        <div class="ann-num yellow">⑦</div>
+        <div class="ann-body"><h4>Refresh pattern — loadStudents() after add</h4><p>After a successful POST, we call <code>loadStudents()</code> again. This re-runs the <code>GET /api/students</code> fetch and replaces the entire table with fresh data from the server. This ensures the UI always matches what's actually stored — the "source of truth" is the backend, not the frontend.</p></div>
+      </div>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-block-header">
+        <span class="filename">frontend/app.js — renderTable() and XSS guard</span>
+        <span class="lang">JavaScript (Browser)</span>
+      </div>
+      <pre><code class="language-javascript">// ① converts the JSON array into HTML table rows
+function renderTable(students) {
+  tbody.innerHTML = students.map(s => `
+    &lt;tr&gt;
+      &lt;td&gt;${s.id}&lt;/td&gt;
+      &lt;td&gt;&lt;strong&gt;${escHtml(s.name)}&lt;/strong&gt;&lt;/td&gt;  &lt;!-- ② escape before inserting --&gt;
+      &lt;td&gt;${s.age}&lt;/td&gt;
+      &lt;td&gt;${escHtml(s.grade)}&lt;/td&gt;
+      &lt;td&gt;${escHtml(s.subject)}&lt;/td&gt;
+      &lt;td&gt;&lt;button onclick="deleteStudent(${s.id}, '${escHtml(s.name)}')"&gt;Delete&lt;/button&gt;&lt;/td&gt;
+    &lt;/tr&gt;
+  `).join('');
+}
+
+// ③ XSS guard — escape HTML special characters
+function escHtml(str) {
+  return String(str)
+    .replace(/&amp;/g, '&amp;amp;')   // & → &amp;
+    .replace(/&lt;/g, '&amp;lt;')     // &lt; → &lt;
+    .replace(/&gt;/g, '&amp;gt;')     // &gt; → &gt;
+    .replace(/"/g,  '&amp;quot;')     // " → &quot;
+    .replace(/'/g,  '&amp;#39;');     // ' → &amp;#39;
+}</code></pre>
+    </div>
+    <div class="annotations">
+      <div class="ann">
+        <div class="ann-num blue">①</div>
+        <div class="ann-body"><h4>Array.map() + template literals + innerHTML</h4><p><code>students.map(s => `&lt;tr&gt;...&lt;/tr&gt;`)</code> turns each student object into an HTML string. <code>.join('')</code> concatenates the array of strings into one. Then <code>tbody.innerHTML = ...</code> replaces the entire table body with the new HTML in one DOM write — efficient and simple.</p></div>
+      </div>
+      <div class="ann">
+        <div class="ann-num red">②③</div>
+        <div class="ann-body"><h4>escHtml() — XSS prevention</h4><p>If a student's name was <code>&lt;script&gt;alert('hacked')&lt;/script&gt;</code> and you wrote it directly into <code>innerHTML</code>, the browser would execute that script. <code>escHtml()</code> converts <code>&lt;</code> to <code>&amp;lt;</code> so the browser renders it as text, not as code. This is an OWASP Top 10 security requirement.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider"/>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       END-TO-END DATA FLOWS
+  ════════════════════════════════════════════════════════════ -->
+
+  <!-- GET flow -->
+  <section class="section" id="flow-get">
+    <div class="section-header">
+      <div class="section-icon icon-flow">🔄</div>
+      <div>
+        <h2>End-to-End: Loading Students (GET)</h2>
+        <p class="section-desc">What happens from the moment the page opens until the table is visible.</p>
+      </div>
+    </div>
+    <div class="flow-chain">
+      <div class="flow-step">
+        <div class="flow-step-left"><div class="step-circle" style="background:#1e3a8a;color:#93c5fd">1</div><div class="step-line"></div></div>
+        <div class="flow-step-body"><h4>Browser loads index.html</h4><p>The HTML is parsed. The <code>&lt;script src="app.js"&gt;</code> tag at the bottom causes the browser to load and execute <code>app.js</code>. The <code>tbody</code> is empty at this point.</p></div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-step-left"><div class="step-circle" style="background:#14532d;color:#86efac">2</div><div class="step-line"></div></div>
+        <div class="flow-step-body"><h4>app.js runs — calls checkHealth() + loadStudents()</h4><p>The IIFE at the bottom of <code>app.js</code> runs immediately: <code>(async () => { await checkHealth(); await loadStudents(); })()</code>. Health check runs first, then the student list is fetched.</p></div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-step-left"><div class="step-circle" style="background:#78350f;color:#fcd34d">3</div><div class="step-line"></div></div>
+        <div class="flow-step-body"><h4>fetch('http://localhost:3000/api/students') sent</h4><p>Browser opens a TCP connection to <code>localhost:3000</code> and sends: <code>GET /api/students HTTP/1.1</code>. The browser adds headers like <code>Host: localhost:3000</code> automatically.</p></div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-step-left"><div class="step-circle" style="background:#3b0764;color:#d8b4fe">4</div><div class="step-line"></div></div>
+        <div class="flow-step-body"><h4>Express receives the request</h4><p>It passes through <code>cors()</code> middleware (adds <code>Access-Control-Allow-Origin: *</code> to the response), then <code>express.json()</code> (no body on GET, so nothing to parse), then reaches the <code>router.get('/')</code> handler in <code>routes/students.js</code>.</p></div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-step-left"><div class="step-circle" style="background:#164e63;color:#67e8f9">5</div><div class="step-line"></div></div>
+        <div class="flow-step-body"><h4>readDB() reads students.json</h4><p><code>fs.readFileSync</code> opens the file, <code>JSON.parse</code> converts it to a JS object. The route calls <code>res.json({ success: true, count: 5, data: [...] })</code> — Express serialises it to a JSON string and sends the HTTP response.</p></div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-step-left"><div class="step-circle" style="background:#7f1d1d;color:#fca5a5">6</div></div>
+        <div class="flow-step-body"><h4>Browser receives JSON → renderTable()</h4><p><code>await response.json()</code> parses the body. <code>renderTable(json.data)</code> builds HTML strings with <code>.map()</code> and sets <code>tbody.innerHTML</code>. The table appears — all without a page reload.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- POST flow -->
+  <section class="section" id="flow-post">
+    <div class="section-header">
+      <div class="section-icon icon-flow">➕</div>
+      <div>
+        <h2>End-to-End: Adding a Student (POST)</h2>
+        <p class="section-desc">What happens when the user fills the form and clicks "Add Student".</p>
+      </div>
+    </div>
+    <div class="flow-chain">
+      <div class="flow-step">
+        <div class="flow-step-left"><div class="step-circle" style="background:#1e3a8a;color:#93c5fd">1</div><div class="step-line"></div></div>
+        <div class="flow-step-body"><h4>User fills the form and clicks submit</h4><p>The browser fires a <code>submit</code> event on <code>id="addForm"</code>. The <code>addEventListener('submit', ...)</code> in <code>app.js</code> intercepts it. <code>e.preventDefault()</code> stops any page reload.</p></div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-step-left"><div class="step-circle" style="background:#14532d;color:#86efac">2</div><div class="step-line"></div></div>
+        <div class="flow-step-body"><h4>JS builds the payload object</h4><p>Values are read from each <code>&lt;input&gt;</code> by ID. <code>.value.trim()</code> removes accidental whitespace. <code>Number(age)</code> converts the string <code>"21"</code> to the number <code>21</code>. The result: <code>{ name: "John", age: 21, grade: "A", subject: "Maths" }</code>.</p></div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-step-left"><div class="step-circle" style="background:#78350f;color:#fcd34d">3</div><div class="step-line"></div></div>
+        <div class="flow-step-body"><h4>fetch() sends POST with JSON body</h4><p>Headers include <code>Content-Type: application/json</code>. The body is <code>JSON.stringify(payload)</code> — a JSON string. The browser sends this over HTTP to <code>POST http://localhost:3000/api/students</code>.</p></div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-step-left"><div class="step-circle" style="background:#3b0764;color:#d8b4fe">4</div><div class="step-line"></div></div>
+        <div class="flow-step-body"><h4>express.json() middleware parses the body</h4><p>Express sees <code>Content-Type: application/json</code> and runs the body through <code>JSON.parse()</code>. The result is attached to <code>req.body</code>. The route handler receives <code>req.body = { name: "John", age: 21, ... }</code>.</p></div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-step-left"><div class="step-circle" style="background:#164e63;color:#67e8f9">5</div><div class="step-line"></div></div>
+        <div class="flow-step-body"><h4>Route validates, builds new student, calls writeDB()</h4><p>Validation passes. <code>db.nextId</code> (6) becomes the new ID. The student is pushed into <code>db.students</code>. <code>nextId</code> increments to 7. <code>writeDB(db)</code> writes the updated object back to <code>students.json</code> as formatted JSON.</p></div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-step-left"><div class="step-circle" style="background:#7f1d1d;color:#fca5a5">6</div></div>
+        <div class="flow-step-body"><h4>Response returned → table refreshes</h4><p>Route responds with <code>HTTP 201</code> and the new student object. <code>app.js</code> shows a success toast, resets the form, and calls <code>loadStudents()</code> — which re-fetches all students so the new row appears in the table.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DELETE flow -->
+  <section class="section" id="flow-del">
+    <div class="section-header">
+      <div class="section-icon icon-flow">🗑️</div>
+      <div>
+        <h2>End-to-End: Deleting a Student (DELETE)</h2>
+        <p class="section-desc">What happens when the user clicks the Delete button on a row.</p>
+      </div>
+    </div>
+    <div class="flow-chain">
+      <div class="flow-step">
+        <div class="flow-step-left"><div class="step-circle" style="background:#1e3a8a;color:#93c5fd">1</div><div class="step-line"></div></div>
+        <div class="flow-step-body"><h4>User clicks the Delete button</h4><p>The button has <code>onclick="deleteStudent(3, 'Carol White')"</code> (the id and name were baked in by <code>renderTable()</code>). The browser calls <code>deleteStudent(3, 'Carol White')</code> in <code>app.js</code>.</p></div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-step-left"><div class="step-circle" style="background:#14532d;color:#86efac">2</div><div class="step-line"></div></div>
+        <div class="flow-step-body"><h4>Confirmation dialog</h4><p><code>if (!confirm('Delete "Carol White"?')) return;</code> — the browser shows a native popup. If the user clicks Cancel, the function returns immediately. If OK, it proceeds.</p></div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-step-left"><div class="step-circle" style="background:#78350f;color:#fcd34d">3</div><div class="step-line"></div></div>
+        <div class="flow-step-body"><h4>fetch() sends DELETE request</h4><p><code>fetch('http://localhost:3000/api/students/3', { method: 'DELETE' })</code>. No body needed — the ID is in the URL path. Express reads it as <code>req.params.id === "3"</code>.</p></div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-step-left"><div class="step-circle" style="background:#3b0764;color:#d8b4fe">4</div><div class="step-line"></div></div>
+        <div class="flow-step-body"><h4>Route finds and removes the student</h4><p><code>findIndex(s => s.id === 3)</code> returns the array position. <code>splice(index, 1)</code> removes it. <code>writeDB(db)</code> persists the smaller array to disk. The student is permanently deleted.</p></div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-step-left"><div class="step-circle" style="background:#7f1d1d;color:#fca5a5">5</div></div>
+        <div class="flow-step-body"><h4>Table refreshes</h4><p>Route responds <code>{ success: true }</code>. <code>app.js</code> shows a toast and calls <code>loadStudents()</code> — the deleted row disappears from the table.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider"/>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       KEY CONCEPTS
+  ════════════════════════════════════════════════════════════ -->
+  <section class="section" id="concepts">
+    <div class="section-header">
+      <div class="section-icon icon-flow">💡</div>
+      <div>
+        <h2>Key Concepts Summary</h2>
+        <p class="section-desc">The architectural patterns and techniques used in this app.</p>
+      </div>
+    </div>
+    <div class="concept-grid">
+      <div class="concept-card">
+        <h4>REST API</h4>
+        <p>HTTP verb maps to action: <code>GET</code>=read, <code>POST</code>=create, <code>PUT</code>=update, <code>DELETE</code>=remove. The URL identifies the resource (<code>/api/students</code>) and the verb identifies the action.</p>
+      </div>
+      <div class="concept-card green">
+        <h4>Middleware Pipeline</h4>
+        <p>In Express, <code>app.use()</code> functions run in order for every request. <code>cors()</code> adds headers, <code>express.json()</code> parses the body — before any route handler runs.</p>
+      </div>
+      <div class="concept-card yellow">
+        <h4>CORS</h4>
+        <p>Cross-Origin Resource Sharing. A browser security rule that blocks requests to a different origin (host+port). The server must explicitly allow it via the <code>Access-Control-Allow-Origin</code> header.</p>
+      </div>
+      <div class="concept-card purple">
+        <h4>async / await</h4>
+        <p>Network requests take time. <code>await fetch()</code> waits for the response without blocking the browser's UI thread. The code reads like synchronous code but runs asynchronously.</p>
+      </div>
+      <div class="concept-card red">
+        <h4>XSS Prevention</h4>
+        <p>Never put untrusted user data directly into <code>innerHTML</code>. <code>escHtml()</code> converts <code>&lt;</code> → <code>&amp;lt;</code> so the browser renders it as text, not executable HTML/JS. This is OWASP Top 10 A03.</p>
+      </div>
+      <div class="concept-card cyan">
+        <h4>module.exports / require</h4>
+        <p>Node.js module system. <code>module.exports = { readDB, writeDB }</code> in <code>database.js</code> makes those functions available to any file that does <code>require('../database')</code>. Each file is isolated by default.</p>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider"/>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       REAL DATABASE UPGRADE
+  ════════════════════════════════════════════════════════════ -->
+  <section class="section" id="real-db">
+    <div class="section-header">
+      <div class="section-icon icon-db">🗄️</div>
+      <div>
+        <h2>Upgrading to a Real Database</h2>
+        <p class="section-desc">This app uses a JSON file as a database — perfect for learning. In a real project you would swap it for SQLite, PostgreSQL, or MySQL. The <strong>rest of the app stays exactly the same</strong> — only <code>database.js</code> changes.</p>
+      </div>
+    </div>
+
+    <!-- comparison table -->
+    <div style="overflow-x:auto;margin-bottom:28px">
+      <table style="width:100%;border-collapse:collapse;font-size:0.83rem">
+        <thead>
+          <tr style="background:#1e293b">
+            <th style="padding:10px 14px;text-align:left;color:#7dd3fc;border:1px solid #334155">Database</th>
+            <th style="padding:10px 14px;text-align:left;color:#7dd3fc;border:1px solid #334155">Type</th>
+            <th style="padding:10px 14px;text-align:left;color:#7dd3fc;border:1px solid #334155">When to use</th>
+            <th style="padding:10px 14px;text-align:left;color:#7dd3fc;border:1px solid #334155">npm package</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="border:1px solid #334155">
+            <td style="padding:10px 14px;border:1px solid #334155;color:#fcd34d"><strong>JSON file</strong> ← current</td>
+            <td style="padding:10px 14px;border:1px solid #334155;color:#94a3b8">File</td>
+            <td style="padding:10px 14px;border:1px solid #334155;color:#94a3b8">Learning, demos, tiny data</td>
+            <td style="padding:10px 14px;border:1px solid #334155;font-family:monospace;color:#7dd3fc">built-in (fs)</td>
+          </tr>
+          <tr style="border:1px solid #334155">
+            <td style="padding:10px 14px;border:1px solid #334155;color:#86efac"><strong>SQLite</strong></td>
+            <td style="padding:10px 14px;border:1px solid #334155;color:#94a3b8">Embedded SQL</td>
+            <td style="padding:10px 14px;border:1px solid #334155;color:#94a3b8">Small-medium apps, single server, no install</td>
+            <td style="padding:10px 14px;border:1px solid #334155;font-family:monospace;color:#7dd3fc">better-sqlite3</td>
+          </tr>
+          <tr style="border:1px solid #334155">
+            <td style="padding:10px 14px;border:1px solid #334155;color:#86efac"><strong>PostgreSQL</strong></td>
+            <td style="padding:10px 14px;border:1px solid #334155;color:#94a3b8">Full SQL server</td>
+            <td style="padding:10px 14px;border:1px solid #334155;color:#94a3b8">Production apps, multiple connections, cloud</td>
+            <td style="padding:10px 14px;border:1px solid #334155;font-family:monospace;color:#7dd3fc">pg</td>
+          </tr>
+          <tr style="border:1px solid #334155">
+            <td style="padding:10px 14px;border:1px solid #334155;color:#86efac"><strong>MySQL / MariaDB</strong></td>
+            <td style="padding:10px 14px;border:1px solid #334155;color:#94a3b8">Full SQL server</td>
+            <td style="padding:10px 14px;border:1px solid #334155;color:#94a3b8">Production apps, popular with PHP/Java stacks</td>
+            <td style="padding:10px 14px;border:1px solid #334155;font-family:monospace;color:#7dd3fc">mysql2</td>
+          </tr>
+          <tr style="border:1px solid #334155">
+            <td style="padding:10px 14px;border:1px solid #334155;color:#86efac"><strong>MongoDB</strong></td>
+            <td style="padding:10px 14px;border:1px solid #334155;color:#94a3b8">NoSQL / Document</td>
+            <td style="padding:10px 14px;border:1px solid #334155;color:#94a3b8">Flexible schema, JSON-like documents, MEAN stack</td>
+            <td style="padding:10px 14px;border:1px solid #334155;font-family:monospace;color:#7dd3fc">mongoose</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- SQLite upgrade snippet -->
+    <p style="color:#94a3b8;font-size:0.88rem;margin-bottom:12px"><strong style="color:#f1f5f9">Step 1 — Install the driver</strong></p>
+    <div class="code-block-wrap" style="margin-bottom:20px">
+      <div class="code-block-header"><span class="filename">Terminal (inside backend/)</span><span class="lang">Shell</span></div>
+      <pre><code class="language-bash">npm install better-sqlite3</code></pre>
+    </div>
+
+    <p style="color:#94a3b8;font-size:0.88rem;margin-bottom:12px"><strong style="color:#f1f5f9">Step 2 — Replace database.js with SQLite version</strong> — server.js and routes/students.js stay unchanged</p>
+    <div class="code-block-wrap">
+      <div class="code-block-header"><span class="filename">backend/database.js  (SQLite version)</span><span class="lang">JavaScript</span></div>
+      <pre><code class="language-javascript">const Database = require('better-sqlite3');  // ① SQLite driver
+const path     = require('path');
+
+// ② Create / open the database file (created automatically if missing)
+const db = new Database(path.join(__dirname, 'students.db'));
+
+// ③ Create the table if it doesn't exist yet
+db.exec(`
+  CREATE TABLE IF NOT EXISTS students (
+    id      INTEGER PRIMARY KEY AUTOINCREMENT,  -- auto-id, like JSON nextId
+    name    TEXT    NOT NULL,
+    age     INTEGER NOT NULL,
+    grade   TEXT    NOT NULL,
+    subject TEXT    NOT NULL
+  )
+`);
+
+// ④ Seed 5 rows only on first run (when table is empty)
+const count = db.prepare('SELECT COUNT(*) as c FROM students').get().c;
+if (count === 0) {
+  const insert = db.prepare('INSERT INTO students (name,age,grade,subject) VALUES (?,?,?,?)');
+  insert.run('Alice Johnson', 20, 'A', 'Mathematics');
+  insert.run('Bob Smith',     21, 'B', 'Physics');
+  insert.run('Carol White',   19, 'A', 'Chemistry');
+  insert.run('David Brown',   22, 'C', 'Biology');
+  insert.run('Eve Davis',     20, 'B', 'Computer Science');
+}
+
+// ⑤ Export same interface as JSON version — routes need NO changes
+function readDB() {
+  const students = db.prepare('SELECT * FROM students').all();
+  return { students };            // same shape as before
+}
+
+function writeDB(data) {
+  // SQLite routes call INSERT/UPDATE/DELETE directly,
+  // so this function is no longer needed — left for compatibility
+}
+
+module.exports = { readDB, writeDB, db };  // also export raw db for direct SQL</code></pre>
+    </div>
+
+    <div class="annotations">
+      <div class="ann">
+        <div class="ann-num blue">①</div>
+        <div class="ann-body"><h4>better-sqlite3</h4><p>A synchronous SQLite driver for Node.js. Unlike most DB drivers it does NOT use Promises/callbacks — it runs synchronously, which keeps the code simpler and is fine for local/small-scale apps.</p></div>
+      </div>
+      <div class="ann">
+        <div class="ann-num green">③</div>
+        <div class="ann-body"><h4>CREATE TABLE IF NOT EXISTS</h4><p>SQL statement that creates the <code>students</code> table on first run. <code>IF NOT EXISTS</code> means it's safe to run every startup — it only creates the table if it doesn't already exist. <code>INTEGER PRIMARY KEY AUTOINCREMENT</code> replaces the manual <code>nextId</code> counter.</p></div>
+      </div>
+      <div class="ann">
+        <div class="ann-num yellow">⑤</div>
+        <div class="ann-body"><h4>Same exported interface</h4><p>Because <code>readDB()</code> still returns <code>{ students: [...] }</code>, the route handlers in <code>routes/students.js</code> don't need any changes. This is the value of keeping a clean separation between layers — swap the database, the rest stays the same.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider"/>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       YOUTUBE LEARNING RESOURCES (HINDI)
+  ════════════════════════════════════════════════════════════ -->
+  <section class="section" id="learn">
+    <div class="section-header">
+      <div class="section-icon icon-flow">▶️</div>
+      <div>
+        <h2>YouTube सीखने के Resources (हिंदी में)</h2>
+        <p class="section-desc">सभी videos और channels <strong>हिंदी भाषा</strong> में हैं — HTML basics से लेकर Full-Stack Node.js और Database तक।<br>
+        These are India's most trusted coding channels — beginner से advanced तक सब कुछ हिंदी में मिलेगा।</p>
+      </div>
+    </div>
+
+    <!-- Topic 1: HTML & CSS -->
+    <p style="color:#7dd3fc;font-size:0.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px">① HTML &amp; CSS — बुनियाद (Fundamentals)</p>
+    <div class="concept-grid" style="margin-bottom:28px">
+      <div class="concept-card">
+        <h4>HTML Tutorial in Hindi — CodeWithHarry</h4>
+        <p>Harry Bhai का complete HTML series। हर tag, form, table, semantic HTML — सब कुछ step-by-step हिंदी में। इस project का <code>index.html</code> समझने के लिए perfect।</p>
+        <p style="margin-top:8px"><a href="https://www.youtube.com/results?search_query=CodeWithHarry+HTML+tutorial+Hindi" target="_blank" style="color:#7dd3fc;font-size:0.78rem">▶ Search: CodeWithHarry HTML tutorial Hindi</a></p>
+      </div>
+      <div class="concept-card green">
+        <h4>CSS Tutorial in Hindi — CodeWithHarry</h4>
+        <p>Selectors, flexbox, grid, animations — सब हिंदी में। इस project का <code>style.css</code> पूरी तरह समझ आएगा।</p>
+        <p style="margin-top:8px"><a href="https://www.youtube.com/results?search_query=CodeWithHarry+CSS+tutorial+Hindi" target="_blank" style="color:#7dd3fc;font-size:0.78rem">▶ Search: CodeWithHarry CSS tutorial Hindi</a></p>
+      </div>
+      <div class="concept-card yellow">
+        <h4>HTML &amp; CSS Full Course — Apna College (Hindi)</h4>
+        <p>Shradha Didi का structured course। बिल्कुल beginners के लिए — HTML से CSS तक एक ही playlist में।</p>
+        <p style="margin-top:8px"><a href="https://www.youtube.com/results?search_query=Apna+College+HTML+CSS+full+course+Hindi" target="_blank" style="color:#7dd3fc;font-size:0.78rem">▶ Search: Apna College HTML CSS full course Hindi</a></p>
+      </div>
+    </div>
+
+    <!-- Topic 2: JavaScript -->
+    <p style="color:#7dd3fc;font-size:0.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px">② JavaScript (Browser) — हिंदी में</p>
+    <div class="concept-grid" style="margin-bottom:28px">
+      <div class="concept-card purple">
+        <h4>JavaScript Full Course — CodeWithHarry (Hindi)</h4>
+        <p>Harry Bhai का most popular JS series। Variables, functions, arrays, objects, DOM, events — सब कुछ। इस project का <code>app.js</code> समझने के लिए यही देखें।</p>
+        <p style="margin-top:8px"><a href="https://www.youtube.com/results?search_query=CodeWithHarry+JavaScript+full+course+Hindi" target="_blank" style="color:#7dd3fc;font-size:0.78rem">▶ Search: CodeWithHarry JavaScript full course Hindi</a></p>
+      </div>
+      <div class="concept-card red">
+        <h4>JavaScript in Hindi — Hitesh Choudhary</h4>
+        <p>Hitesh Sir का JS series — async/await, fetch(), Promises सब explain किया गया। इस project में <code>fetch()</code> और <code>async/await</code> exact यही patterns use करता है।</p>
+        <p style="margin-top:8px"><a href="https://www.youtube.com/results?search_query=Hitesh+Choudhary+JavaScript+Hindi" target="_blank" style="color:#7dd3fc;font-size:0.78rem">▶ Search: Hitesh Choudhary JavaScript Hindi</a></p>
+      </div>
+      <div class="concept-card cyan">
+        <h4>DOM Manipulation in Hindi — Thapa Technical</h4>
+        <p><code>getElementById</code>, <code>innerHTML</code>, event listeners — exactly वो concepts जो इस project के <code>app.js</code> में use हुए हैं। हिंदी में clearly explain किया गया।</p>
+        <p style="margin-top:8px"><a href="https://www.youtube.com/results?search_query=Thapa+Technical+DOM+manipulation+JavaScript+Hindi" target="_blank" style="color:#7dd3fc;font-size:0.78rem">▶ Search: Thapa Technical DOM manipulation JavaScript Hindi</a></p>
+      </div>
+    </div>
+
+    <!-- Topic 3: Node.js + Express -->
+    <p style="color:#7dd3fc;font-size:0.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px">③ Node.js &amp; Express (Backend) — हिंदी में</p>
+    <div class="concept-grid" style="margin-bottom:28px">
+      <div class="concept-card">
+        <h4>Node.js Tutorial in Hindi — CodeWithHarry</h4>
+        <p>Modules, <code>require</code>, <code>fs</code>, HTTP server — सब कुछ हिंदी में। इस project का <code>database.js</code> (<code>fs</code> module) और <code>server.js</code> की नींव यहीं से आती है।</p>
+        <p style="margin-top:8px"><a href="https://www.youtube.com/results?search_query=CodeWithHarry+Node.js+tutorial+Hindi" target="_blank" style="color:#7dd3fc;font-size:0.78rem">▶ Search: CodeWithHarry Node.js tutorial Hindi</a></p>
+      </div>
+      <div class="concept-card green">
+        <h4>Express.js in Hindi — Thapa Technical</h4>
+        <p>Routing, middleware, <code>req</code>/<code>res</code>, <code>express.Router()</code>, REST API — exactly वो सब जो इस project के <code>server.js</code> और <code>routes/students.js</code> में है।</p>
+        <p style="margin-top:8px"><a href="https://www.youtube.com/results?search_query=Thapa+Technical+Express.js+Node.js+Hindi" target="_blank" style="color:#7dd3fc;font-size:0.78rem">▶ Search: Thapa Technical Express.js Node.js Hindi</a></p>
+      </div>
+      <div class="concept-card yellow">
+        <h4>Backend Development in Hindi — Hitesh Choudhary</h4>
+        <p>Hitesh Sir का backend series — REST API design, middleware, CORS, JSON responses — एक professional developer की तरह backend बनाना सिखाता है।</p>
+        <p style="margin-top:8px"><a href="https://www.youtube.com/results?search_query=Hitesh+Choudhary+backend+Node.js+Express+Hindi" target="_blank" style="color:#7dd3fc;font-size:0.78rem">▶ Search: Hitesh Choudhary backend Node.js Express Hindi</a></p>
+      </div>
+    </div>
+
+    <!-- Topic 4: Databases -->
+    <p style="color:#7dd3fc;font-size:0.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px">④ Database &amp; SQL — हिंदी में</p>
+    <div class="concept-grid" style="margin-bottom:28px">
+      <div class="concept-card purple">
+        <h4>SQL Full Course in Hindi — CodeWithHarry</h4>
+        <p><code>SELECT</code>, <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>, <code>JOIN</code>, table design — इस project के <code>readDB()</code>/<code>writeDB()</code> का SQL equivalent यहाँ हिंदी में मिलेगा।</p>
+        <p style="margin-top:8px"><a href="https://www.youtube.com/results?search_query=CodeWithHarry+SQL+full+course+Hindi" target="_blank" style="color:#7dd3fc;font-size:0.78rem">▶ Search: CodeWithHarry SQL full course Hindi</a></p>
+      </div>
+      <div class="concept-card cyan">
+        <h4>MySQL with Node.js in Hindi — Thapa Technical</h4>
+        <p>MySQL को Express app से connect करना — JSON file database की जगह real database use करना। इस project का directly अगला step।</p>
+        <p style="margin-top:8px"><a href="https://www.youtube.com/results?search_query=Thapa+Technical+MySQL+Node.js+Express+Hindi" target="_blank" style="color:#7dd3fc;font-size:0.78rem">▶ Search: Thapa Technical MySQL Node.js Express Hindi</a></p>
+      </div>
+      <div class="concept-card red">
+        <h4>MongoDB in Hindi — CodeWithHarry</h4>
+        <p>NoSQL database — JSON जैसी structure, लेकिन proper database। MERN stack का <strong>M</strong> यही है। इस project के JSON file database का advanced version।</p>
+        <p style="margin-top:8px"><a href="https://www.youtube.com/results?search_query=CodeWithHarry+MongoDB+tutorial+Hindi" target="_blank" style="color:#7dd3fc;font-size:0.78rem">▶ Search: CodeWithHarry MongoDB tutorial Hindi</a></p>
+      </div>
+    </div>
+
+    <!-- Topic 5: Full-stack projects -->
+    <p style="color:#7dd3fc;font-size:0.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px">⑤ Full-Stack Project — सब कुछ एक साथ (हिंदी में)</p>
+    <div class="concept-grid" style="margin-bottom:28px">
+      <div class="concept-card">
+        <h4>MERN Stack Full Course in Hindi — Thapa Technical</h4>
+        <p>MongoDB + Express + React + Node.js — इस project का अगला level। React frontend और real MongoDB database के साथ complete full-stack app बनाएं।</p>
+        <p style="margin-top:8px"><a href="https://www.youtube.com/results?search_query=Thapa+Technical+MERN+stack+full+course+Hindi" target="_blank" style="color:#7dd3fc;font-size:0.78rem">▶ Search: Thapa Technical MERN stack full course Hindi</a></p>
+      </div>
+      <div class="concept-card green">
+        <h4>Full Stack Web Development in Hindi — Sheryians Coding School</h4>
+        <p>Harsh Sir का popular full-stack series। HTML से Node.js तक — एक ही channel पर सब कुछ हिंदी में। Industry-level projects के साथ।</p>
+        <p style="margin-top:8px"><a href="https://www.youtube.com/results?search_query=Sheryians+Coding+School+full+stack+Node.js+Hindi" target="_blank" style="color:#7dd3fc;font-size:0.78rem">▶ Search: Sheryians Coding School full stack Node.js Hindi</a></p>
+      </div>
+      <div class="concept-card yellow">
+        <h4>Web Development Bootcamp in Hindi — Apna College</h4>
+        <p>Shradha Didi का complete web dev roadmap। Beginners के लिए structured path — HTML → CSS → JS → React। एकदम free और हिंदी में।</p>
+        <p style="margin-top:8px"><a href="https://www.youtube.com/results?search_query=Apna+College+web+development+bootcamp+Hindi" target="_blank" style="color:#7dd3fc;font-size:0.78rem">▶ Search: Apna College web development bootcamp Hindi</a></p>
+      </div>
+    </div>
+
+    <!-- Hindi Channels summary -->
+    <p style="color:#7dd3fc;font-size:0.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px">📺 Top Hindi Coding Channels</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+      <div style="background:#1e293b;border:1px solid #334155;border-radius:10px;padding:14px 16px">
+        <div style="font-size:0.88rem;font-weight:700;color:#f1f5f9;margin-bottom:4px">CodeWithHarry 🇮🇳</div>
+        <div style="font-size:0.78rem;color:#94a3b8">India का सबसे popular coding channel। HTML, CSS, JS, Python, Node.js — सब कुछ हिंदी में। Beginners के लिए #1 choice।</div>
+        <a href="https://www.youtube.com/@CodeWithHarry" target="_blank" style="color:#7dd3fc;font-size:0.75rem;display:block;margin-top:6px">youtube.com/@CodeWithHarry</a>
+      </div>
+      <div style="background:#1e293b;border:1px solid #334155;border-radius:10px;padding:14px 16px">
+        <div style="font-size:0.88rem;font-weight:700;color:#f1f5f9;margin-bottom:4px">Thapa Technical 🇮🇳</div>
+        <div style="font-size:0.78rem;color:#94a3b8">Node.js, Express, React, MongoDB — इस project के exact stack पर best Hindi content। Project-based learning।</div>
+        <a href="https://www.youtube.com/@ThapasTechnicalHub" target="_blank" style="color:#7dd3fc;font-size:0.75rem;display:block;margin-top:6px">youtube.com/@ThapasTechnicalHub</a>
+      </div>
+      <div style="background:#1e293b;border:1px solid #334155;border-radius:10px;padding:14px 16px">
+        <div style="font-size:0.88rem;font-weight:700;color:#f1f5f9;margin-bottom:4px">Hitesh Choudhary 🇮🇳</div>
+        <div style="font-size:0.78rem;color:#94a3b8">Ex-CTO, industry experience वाले Hitesh Sir। JavaScript, backend, system design — professional level की Hindi explanation।</div>
+        <a href="https://www.youtube.com/@HiteshChoudharydotcom" target="_blank" style="color:#7dd3fc;font-size:0.75rem;display:block;margin-top:6px">youtube.com/@HiteshChoudharydotcom</a>
+      </div>
+      <div style="background:#1e293b;border:1px solid #334155;border-radius:10px;padding:14px 16px">
+        <div style="font-size:0.88rem;font-weight:700;color:#f1f5f9;margin-bottom:4px">Apna College 🇮🇳</div>
+        <div style="font-size:0.78rem;color:#94a3b8">Shradha Didi का channel। Structured curriculum, DSA से web development तक। College students के लिए excellent।</div>
+        <a href="https://www.youtube.com/@ApnaCollegeDSA" target="_blank" style="color:#7dd3fc;font-size:0.75rem;display:block;margin-top:6px">youtube.com/@ApnaCollegeDSA</a>
+      </div>
+      <div style="background:#1e293b;border:1px solid #334155;border-radius:10px;padding:14px 16px">
+        <div style="font-size:0.88rem;font-weight:700;color:#f1f5f9;margin-bottom:4px">Sheryians Coding School 🇮🇳</div>
+        <div style="font-size:0.78rem;color:#94a3b8">Harsh Sir का channel। Real-world projects, industry-ready skills। Full-stack development हिंदी में — बहुत engaging style।</div>
+        <a href="https://www.youtube.com/@SheryansCodingSchool" target="_blank" style="color:#7dd3fc;font-size:0.75rem;display:block;margin-top:6px">youtube.com/@SheryansCodingSchool</a>
+      </div>
+    </div>
+
+    <!-- suggested learning path -->
+    <div style="background:#1e293b;border:1px solid #334155;border-radius:12px;padding:20px 24px;margin-top:28px">
+      <h3 style="font-size:1rem;font-weight:700;color:#f1f5f9;margin-bottom:14px">📚 इस App के Stack को सीखने का Suggested Path (हिंदी में)</h3>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;gap:12px;align-items:flex-start">
+          <span style="background:#1e3a8a;color:#93c5fd;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:0.72rem;font-weight:800;flex-shrink:0">1</span>
+          <span style="font-size:0.85rem;color:#94a3b8"><strong style="color:#f1f5f9">HTML &amp; CSS basics</strong> — CodeWithHarry से सीखें — <code style="background:#0f172a;border-radius:3px;padding:1px 5px;color:#7dd3fc">index.html</code> और <code style="background:#0f172a;border-radius:3px;padding:1px 5px;color:#7dd3fc">style.css</code> क्या करते हैं समझें</span>
+        </div>
+        <div style="display:flex;gap:12px;align-items:flex-start">
+          <span style="background:#14532d;color:#86efac;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:0.72rem;font-weight:800;flex-shrink:0">2</span>
+          <span style="font-size:0.85rem;color:#94a3b8"><strong style="color:#f1f5f9">JavaScript fundamentals</strong> — CodeWithHarry JS series — variables, DOM, events, <code style="background:#0f172a;border-radius:3px;padding:1px 5px;color:#7dd3fc">fetch()</code>, async/await</span>
+        </div>
+        <div style="display:flex;gap:12px;align-items:flex-start">
+          <span style="background:#78350f;color:#fcd34d;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:0.72rem;font-weight:800;flex-shrink:0">3</span>
+          <span style="font-size:0.85rem;color:#94a3b8"><strong style="color:#f1f5f9">Node.js basics</strong> — CodeWithHarry Node.js series — <code style="background:#0f172a;border-radius:3px;padding:1px 5px;color:#7dd3fc">require</code>, <code style="background:#0f172a;border-radius:3px;padding:1px 5px;color:#7dd3fc">fs</code>, browser के बाहर JS run करना</span>
+        </div>
+        <div style="display:flex;gap:12px;align-items:flex-start">
+          <span style="background:#3b0764;color:#d8b4fe;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:0.72rem;font-weight:800;flex-shrink:0">4</span>
+          <span style="font-size:0.85rem;color:#94a3b8"><strong style="color:#f1f5f9">Express.js</strong> — Thapa Technical — routing, middleware, REST APIs, <code style="background:#0f172a;border-radius:3px;padding:1px 5px;color:#7dd3fc">req</code>/<code style="background:#0f172a;border-radius:3px;padding:1px 5px;color:#7dd3fc">res</code></span>
+        </div>
+        <div style="display:flex;gap:12px;align-items:flex-start">
+          <span style="background:#164e63;color:#67e8f9;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:0.72rem;font-weight:800;flex-shrink:0">5</span>
+          <span style="font-size:0.85rem;color:#94a3b8"><strong style="color:#f1f5f9">SQL basics</strong> — CodeWithHarry SQL course — SELECT, INSERT, UPDATE, DELETE सीखें, फिर इस app में SQLite लगाएं</span>
+        </div>
+        <div style="display:flex;gap:12px;align-items:flex-start">
+          <span style="background:#7f1d1d;color:#fca5a5;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:0.72rem;font-weight:800;flex-shrink:0">6</span>
+          <span style="font-size:0.85rem;color:#94a3b8"><strong style="color:#f1f5f9">Full-stack project</strong> — Thapa Technical MERN course — MySQL/MongoDB के साथ complete app बनाएं</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+  // Activate highlight.js
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('pre code').forEach(el => hljs.highlightElement(el));
+
+    // Highlight active nav link on scroll
+    const sections = document.querySelectorAll('.section');
+    const navLinks = document.querySelectorAll('.nav-link');
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          navLinks.forEach(l => l.classList.remove('active'));
+          const active = document.querySelector(`.nav-link[href="#${entry.target.id}"]`);
+          if (active) active.classList.add('active');
+        }
+      });
+    }, { threshold: 0.3 });
+
+    sections.forEach(s => observer.observe(s));
+  });
+</script>
+</body>
+</html>

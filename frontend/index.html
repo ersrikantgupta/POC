@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Management — Full-Stack Architecture Demo</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ═══════════════════════════════════════════════════════
+       HEADER
+  ════════════════════════════════════════════════════════ -->
+  <div class="header">
+    <h1>Student Management</h1>
+    <p>Full-Stack Architecture Demo  ·  DB → Backend → Frontend
+      &nbsp;&nbsp;|&nbsp;&nbsp;
+      <a href="explain.html" style="color:#bfdbfe;font-weight:700;text-decoration:none;">📖 Code Walkthrough →</a>
+    </p>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       ARCHITECTURE FLOW BANNER
+       Shows the three tiers visually at the top of the page
+  ════════════════════════════════════════════════════════ -->
+  <div class="arch-flow">
+    <div class="arch-box">
+      <div class="label">Tier 1 — Data</div>
+      <div class="tech">SQLite</div>
+      <div class="detail">students.db file</div>
+    </div>
+    <div class="arch-arrow">⟷</div>
+    <div class="arch-box">
+      <div class="label">Tier 2 — Logic</div>
+      <div class="tech">Node.js + Express</div>
+      <div class="detail">localhost:3000/api</div>
+    </div>
+    <div class="arch-arrow">⟷</div>
+    <div class="arch-box">
+      <div class="label">Tier 3 — UI</div>
+      <div class="tech">HTML + JS</div>
+      <div class="detail">fetch() API calls</div>
+    </div>
+  </div>
+
+  <div class="container">
+
+    <!-- ─────────────────────────────────────────────────────
+         HOW IT WORKS — step-by-step explanation
+    ──────────────────────────────────────────────────────── -->
+    <div class="card">
+      <h2>⚙️ How Data Flows</h2>
+      <div class="flow-steps">
+
+        <div class="step">
+          <div class="step-num">Step 1 · Database</div>
+          <div class="step-title">SQLite stores rows</div>
+          <div class="step-desc">
+            <code>students.db</code> holds a <code>students</code> table.
+            No separate server needed — it is a single file on disk.
+            The backend opens it with <em>better-sqlite3</em>.
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-num">Step 2 · Backend</div>
+          <div class="step-title">Express exposes REST API</div>
+          <div class="step-desc">
+            <code>server.js</code> listens on port <strong>3000</strong>.
+            Each route (<code>GET /api/students</code>, <code>POST</code>, etc.)
+            runs a SQL query and returns <strong>JSON</strong>.
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-num">Step 3 · Frontend</div>
+          <div class="step-title">Browser fetches JSON</div>
+          <div class="step-desc">
+            <code>app.js</code> calls <code>fetch()</code> to hit the API.
+            The returned JSON is parsed and injected into the HTML table —
+            <em>no page reload required</em>.
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-num">Step 4 · Connection</div>
+          <div class="step-title">CORS bridges the gap</div>
+          <div class="step-desc">
+            The browser blocks cross-origin requests by default.
+            The backend adds <code>Access-Control-Allow-Origin: *</code>
+            via the <em>cors</em> npm package, so the frontend can talk to it.
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ─────────────────────────────────────────────────────
+         BACKEND STATUS
+    ──────────────────────────────────────────────────────── -->
+    <div class="card">
+      <h2>🔌 Backend Connection</h2>
+      <div class="status-bar">
+        <div class="dot yellow" id="statusDot"></div>
+        <span id="statusText">Checking…</span>
+      </div>
+      <small style="color:#94a3b8;font-size:.78rem">
+        If the dot is red → open a terminal, run <code>cd backend &amp;&amp; npm start</code>, then refresh this page.
+      </small>
+    </div>
+
+    <!-- ─────────────────────────────────────────────────────
+         ADD STUDENT FORM  (triggers POST /api/students)
+    ──────────────────────────────────────────────────────── -->
+    <div class="card">
+      <h2>➕ Add New Student</h2>
+      <form id="addForm">
+        <div class="form-grid">
+
+          <div class="field">
+            <label for="name">Full Name</label>
+            <input id="name" type="text" placeholder="e.g. John Doe" required />
+          </div>
+
+          <div class="field">
+            <label for="age">Age</label>
+            <input id="age" type="number" min="10" max="60" placeholder="21" required />
+          </div>
+
+          <div class="field">
+            <label for="grade">Grade</label>
+            <select id="grade" required>
+              <option value="">Select…</option>
+              <option value="A">A</option>
+              <option value="B">B</option>
+              <option value="C">C</option>
+              <option value="D">D</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="subject">Subject</label>
+            <input id="subject" type="text" placeholder="e.g. Physics" required />
+          </div>
+
+        </div>
+        <button type="submit" class="btn btn-primary">Add Student (POST)</button>
+      </form>
+    </div>
+
+    <!-- ─────────────────────────────────────────────────────
+         STUDENTS TABLE  (data fetched via GET /api/students)
+    ──────────────────────────────────────────────────────── -->
+    <div class="card">
+      <div class="table-header">
+        <h2>📋 Students (GET /api/students)</h2>
+        <span class="badge" id="studentCount">Loading…</span>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Name</th>
+              <th>Age</th>
+              <th>Grade</th>
+              <th>Subject</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="studentBody">
+            <tr>
+              <td colspan="6" style="text-align:center;padding:20px;color:#94a3b8">Loading…</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /container -->
+
+  <!-- Toast notification -->
+  <div id="toast"></div>
+
+  <!-- JS loaded last so the DOM is ready -->
+  <script src="app.js"></script>
+
+</body>
+</html>

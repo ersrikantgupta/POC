@@ -1,0 +1,40 @@
+{
+  "students": [
+    {
+      "id": 1,
+      "name": "Alice Johnson",
+      "age": 20,
+      "grade": "A",
+      "subject": "Mathematics"
+    },
+    {
+      "id": 2,
+      "name": "Bob Smith",
+      "age": 21,
+      "grade": "B",
+      "subject": "Physics"
+    },
+    {
+      "id": 3,
+      "name": "Carol White",
+      "age": 19,
+      "grade": "A",
+      "subject": "Chemistry"
+    },
+    {
+      "id": 4,
+      "name": "David Brown",
+      "age": 22,
+      "grade": "C",
+      "subject": "Biology"
+    },
+    {
+      "id": 5,
+      "name": "Eve Davis",
+      "age": 20,
+      "grade": "B",
+      "subject": "Computer Science"
+    }
+  ],
+  "nextId": 6
+}

@@ -1,0 +1,149 @@
+================================================================================
+  PROJECT CONTEXT FILE — Full-Stack Architecture Demo (Student Management)
+  Workspace : C:\Users\L028390\OneDrive - Eli Lilly and Company\Lilly_POC\FBC
+  Last Updated : 2026-07-22
+================================================================================
+
+────────────────────────────────────────────────────────────────────────────────
+ORIGINAL ASK
+────────────────────────────────────────────────────────────────────────────────
+- Build a small full-stack application with DB + Backend + Frontend
+- Goal: understand the complete technical architecture
+  (how data flows from DB → Backend → Frontend)
+- Use local database OR JSON server (simple, small data is fine)
+- Sample domain: Student information (name, age, grade, subject)
+- Keep it minimal but educational — explain the architecture, not just the code
+
+────────────────────────────────────────────────────────────────────────────────
+WHAT WAS BUILT
+────────────────────────────────────────────────────────────────────────────────
+A 3-tier Student Management app:
+
+  Tier 1 · Database  : JSON file  (backend/students.json)
+  Tier 2 · Backend   : Node.js + Express  (port 3000)
+  Tier 3 · Frontend  : Vanilla HTML + CSS + JavaScript
+
+NOTE: Originally planned SQLite (better-sqlite3) as the database but it
+      requires native Python/node-gyp compilation which was not available
+      on this machine. Switched to a JSON file database — same architecture
+      pattern, zero native dependencies.
+
+────────────────────────────────────────────────────────────────────────────────
+PROJECT STRUCTURE
+────────────────────────────────────────────────────────────────────────────────
+
+FBC/
+├── SESSION_CONTEXT.txt          ← this file
+├── README.md                    ← full architecture diagrams + flow explanation
+├── backend/
+│   ├── package.json             ← dependencies: express, cors (+ nodemon dev)
+│   ├── server.js                ← Express app, middleware (cors, json), routes
+│   ├── database.js              ← JSON file read/write helpers (readDB/writeDB)
+│   ├── routes/
+│   │   └── students.js          ← REST CRUD route handlers
+│   ├── students.json            ← THE DATABASE (auto-created on first npm start)
+│   └── node_modules/
+└── frontend/
+    ├── index.html               ← page layout, arch banner, form, table
+    ├── explain.html             ← FULL code walkthrough page (added session 2)
+    ├── style.css                ← all visual styling
+    └── app.js                   ← all fetch() API calls + DOM rendering
+
+────────────────────────────────────────────────────────────────────────────────
+HOW TO RUN (every new session)
+────────────────────────────────────────────────────────────────────────────────
+Step 1 — Start backend:
+  cd "C:\Users\L028390\OneDrive - Eli Lilly and Company\Lilly_POC\FBC\backend"
+  npm start
+  → Server starts on http://localhost:3000
+
+Step 2 — Open frontend:
+  Open frontend/index.html in any browser
+  (double-click or right-click → Open With → Browser)
+
+Verify backend is live:
+  http://localhost:3000/api/health       → { status: "OK" }
+  http://localhost:3000/api/students     → returns all 5 students as JSON
+
+────────────────────────────────────────────────────────────────────────────────
+API ENDPOINTS
+────────────────────────────────────────────────────────────────────────────────
+  GET    /api/health             Health check
+  GET    /api/students           Get all students
+  GET    /api/students/:id       Get one student by ID
+  POST   /api/students           Add new student  { name, age, grade, subject }
+  PUT    /api/students/:id       Update student
+  DELETE /api/students/:id       Delete student
+
+────────────────────────────────────────────────────────────────────────────────
+KEY ARCHITECTURE CONCEPTS DEMONSTRATED
+────────────────────────────────────────────────────────────────────────────────
+1. CORS         — backend uses `cors` npm package so browser allows
+                  cross-origin fetch from frontend to localhost:3000
+
+2. Middleware   — express.json() parses incoming JSON request bodies
+                  automatically into req.body
+
+3. REST Pattern — HTTP verb maps to DB action:
+                  GET=read, POST=create, PUT=update, DELETE=remove
+
+4. JSON DB      — readDB() reads students.json from disk (like SELECT)
+                  writeDB() saves changes back (like INSERT/UPDATE/DELETE)
+                  nextId counter simulates SQL AUTOINCREMENT
+
+5. fetch() API  — frontend uses browser-native fetch() to call the backend
+                  no page reload needed — DOM is updated dynamically
+
+6. XSS guard    — escHtml() in app.js escapes user content before injecting
+                  into HTML (security: prevents cross-site scripting)
+
+────────────────────────────────────────────────────────────────────────────────
+CURRENT STATUS
+────────────────────────────────────────────────────────────────────────────────
+[DONE] Backend implemented and tested (API returns correct JSON)
+[DONE] Frontend implemented (loads students, add form, delete button)
+[DONE] Application runs locally and was verified working
+[DONE] README.md with architecture diagrams created
+
+── Session 2  (2026-07-22) ────────────────────────────────────────────────────
+[DONE] App started and verified live (backend on port 3000, 5 students loaded)
+[DONE] frontend/explain.html — enhanced with two new sections:
+         • Real Database Upgrade — comparison table (JSON / SQLite / PostgreSQL /
+           MySQL / MongoDB), drop-in database.js replacement using better-sqlite3
+           with full annotated code, install steps
+         • YouTube Learning Resources (हिंदी) — 5 topic groups (HTML/CSS, JS,
+           Node.js/Express, SQL, Full-stack), all content in Hindi language,
+           curated search links targeting top Hindi channels, 6-step learning
+           path mapped to Hindi channels
+[DONE] YouTube Resources section updated to Hindi — replaced English channels
+         (freeCodeCamp, Traversy Media, Net Ninja) with India's top Hindi coding
+         channels: CodeWithHarry, Thapa Technical, Hitesh Choudhary, Apna College,
+         Sheryians Coding School — section heading, descriptions and learning path
+         all in Hindi
+
+────────────────────────────────────────────────────────────────────────────────
+POSSIBLE NEXT STEPS (not yet requested — for future sessions)
+────────────────────────────────────────────────────────────────────────────────
+[ ] Replace JSON file DB with a real SQLite or PostgreSQL database
+      (code template already provided in explain.html → Real Database Setup)
+[ ] Add Edit/Update form in the frontend (PUT endpoint exists, UI not wired)
+[ ] Add search/filter by name or subject on the frontend
+[ ] Add form validation feedback (highlight empty fields, show errors inline)
+[ ] Add a React or Vue frontend to show how a framework fits in
+[ ] Add authentication (login/token) to show how auth layer works in 3-tier
+[ ] Containerise with Docker (Dockerfile for backend, serve frontend via nginx)
+[ ] Deploy to cloud (Azure App Service for backend, Azure Static Web Apps for UI)
+[ ] Add unit tests for the routes (jest + supertest)
+
+────────────────────────────────────────────────────────────────────────────────
+TECH VERSIONS (at time of build)
+────────────────────────────────────────────────────────────────────────────────
+  Node.js  : 22.13.0
+  npm      : (bundled with Node 22)
+  express  : ^4.18.2
+  cors     : ^2.8.5
+  OS       : Windows 11
+
+================================================================================
+END OF CONTEXT FILE
+================================================================================
